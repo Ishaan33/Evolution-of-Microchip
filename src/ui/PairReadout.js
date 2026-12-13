@@ -2,6 +2,7 @@ import { eyebrowNote } from '@/ui/note';
 import { Swap } from '@/ui/Swap';
 import { ERA } from '@/ui/tokens';
 import { make } from '@/utils/dom';
+import { hasYearRow, yearGap } from '@/utils/metrics';
 /** Two docked chips: their names and the years between them, under the dial. */
 export class PairReadout {
     el = make('div');
@@ -33,6 +34,9 @@ export class PairReadout {
             duo.append(side(L), side(R));
             const el = make('span', 'note-in');
             el.append(duo);
+            // Without a year band on the dial, the gap between the two chips is told here instead.
+            if (!hasYearRow())
+                el.append(make('span', 'gap', yearGap(R.chip, L.chip)));
             return el;
         });
     }

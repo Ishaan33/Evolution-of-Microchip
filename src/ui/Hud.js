@@ -79,7 +79,7 @@ export class Hud {
     syncAttract({ count, drag, cycle }) {
         const show = count === 0 && !drag;
         if (show && !this.attract)
-            this.attract = new AttractPanel(this.cfg.chips);
+            this.attract = new AttractPanel(this.cfg.chips, this.cfg.app.dock.positions);
         if (!show && this.attract) {
             this.attract.destroy();
             this.attract = null;

@@ -35,6 +35,8 @@ uniform float uR0, uW, uG;
 uniform float uFrac[8];       // lane * 4 + track
 uniform float uMarks[28];     // track * 7 + chip
 uniform vec2 uSpan, uGain, uStreams;
+uniform float uStart;         // how far below the horizontal the bands begin: 0 is 9 o'clock, 30 degrees is 8 o'clock
+uniform float uTracks;        // bands on show: 4, or 3 without the year
 uniform vec3 uCol[2];
 uniform vec4 uTrackHi;
 uniform float uDialOn, uWafer, uEra;
@@ -100,10 +102,6 @@ vec3 dockPad(vec2 p, int i) {
   c += col * ring(d - R, 0.13) * glow * (0.85 + near * 1.5) * breathe;
   float dash = smoothstep(0.42, 0.5, abs(fract((ang + uTime * (0.32 + near * 1.3)) * 14.0 / 6.283) - 0.5));
   c += col * ring(d - (R - 1.15), 0.085) * dash * glow * 0.5;
-  // A seated puck stands in light that leaks from under it, centred on where it was actually put down.
-  float ds = length(p - uSeat[i]);
-  c += col * exp(-pow((ds - uPuckR) / 1.5, 2.0)) * step(uPuckR - 0.5, ds) * taken * (0.3 + 0.07 * sin(uTime * 1.4));
-  c += col * ring(ds - uPuckR - 0.5, 0.1) * taken * 0.85;
 
   float age = uShock[i].x;
   if (age >= 0.0) {
@@ -139,7 +137,7 @@ vec3 band(float phi, float dr, float rc, float hw, int lane, int track, float ep
   float s = phi * rc;
   float d = sdRound(vec2(s - L * 0.5, dr), vec2(L * 0.5, hw), 1.05);
   float inside = 1.0 - smoothstep(-eps, eps, d);
-  vec3 c = col * exp(-max(d, 0.0) / 0.55) * 0.05 * gain * step(0.0, d);
+  vec3 c = col * exp(-max(d, 0.0) / 0.55) * 0.02 * gain * step(0.0, d);
   if (inside <= 0.0) return c;
 
   float t = clamp(s / L, 0.0, 1.0);
@@ -155,16 +153,16 @@ vec3 band(float phi, float dr, float rc, float hw, int lane, int track, float ep
     float groove = smoothstep(0.0, 0.16, 0.5 - abs(fract(v) - 0.5));
     float beat = fract((s - uTime * (6.5 + 3.5 * hash(vec2(id, 3.0))) + hash(vec2(id, 9.0)) * 40.0) / (12.0 + 7.0 * hash(vec2(id, 5.0))));
     float corePulse = pow(beat, 4.0);
-    fill = fill * mix(0.38, 1.0, groove) + col * corePulse * groove * 1.5 * t + vec3(1.0) * pow(corePulse, 2.5) * groove * 0.6 * t;
+    fill = fill * mix(0.38, 1.0, groove) + col * corePulse * groove * 0.85 * t + vec3(1.0) * pow(corePulse, 2.5) * groove * 0.3 * t;
   } else if (track == 1) {                // Speed: clock frequency pulses racing with high clock pace
     float beat = fract((s - uTime * rate * 11.0) / 7.0);
     float clockWave = pow(beat, 5.0);
-    fill += col * clockWave * 1.35 * t + vec3(0.9, 0.95, 1.0) * pow(clockWave, 2.0) * 0.55 * t;
+    fill += col * clockWave * 0.75 * t + vec3(0.9, 0.95, 1.0) * pow(clockWave, 2.0) * 0.3 * t;
   } else if (track == 0) {                // Power: dynamic thermal plasma turbulence and glowing heat shimmer
     float h1 = noise(vec2(s * 0.35 - uTime * 1.4, dr * 0.85 + uTime * 0.8));
     float h2 = noise(vec2(s * 0.18 + uTime * 0.6, dr * 0.45 - uTime * 0.4));
     float h = h1 * h2;
-    fill += mix(col, vec3(1.0, 0.88, 0.75), 0.45) * pow(h * 2.0, 2.2) * f * 4.2 * t;
+    fill += mix(col, vec3(1.0, 0.88, 0.75), 0.45) * pow(h * 2.0, 2.2) * f * 2.4 * t;
   } else {                                // Year: elegant chronological light surge
     float wave = pow(0.5 + 0.5 * sin(s * 0.35 - uTime * 1.2), 3.5);
     fill += col * (0.35 + wave * 0.85) * t;
@@ -173,25 +171,27 @@ vec3 band(float phi, float dr, float rc, float hw, int lane, int track, float ep
   // Searing plasma leading edge with intense bloom and trailing photon wake
   float head = exp(-pow(max(L - s, 0.0) / 1.35, 2.0)) * smoothstep(1.6, 14.0, L);
   float hotPlasma = pow(head, 2.0);
-  fill += col * head * 2.2 + vec3(1.0) * hotPlasma * 1.2;
+  fill += col * head * 1.0 + vec3(1.0) * hotPlasma * 0.5;
   return mix(c, fill * gain, inside);
 }
 
 vec3 dial(vec2 p, float r) {
   float pitch = uW + uG;
-  float outer = uR0 + 4.0 * pitch;
-  if (r < uR0 - 3.0 || r > outer + 3.0 || p.y < -3.0) return vec3(0.0);
-  int track = int(clamp(floor((r - uR0 + uG * 0.5) / pitch), 0.0, 3.0));
+  float outer = uR0 + uTracks * pitch;
+  if (r < uR0 - 3.0 || r > outer + 3.0) return vec3(0.0);
+  int track = int(clamp(floor((r - uR0 + uG * 0.5) / pitch), 0.0, uTracks - 1.0));
   float rc = uR0 + uW * 0.5 + float(track) * pitch;
   float hw = uW * 0.5;
   float dr = r - rc;
   float phiL = atan(p.y, -p.x);
   if (phiL < -PI * 0.5) phiL += 2.0 * PI;
-  float phiR = PI - phiL;
+  phiL += uStart;
+  float sweep = PI + 2.0 * uStart;   // foot to foot, over the top
+  float phiR = sweep - phiL;
   float eps = uPx * 0.9;
 
   // The empty groove.
-  float half_ = PI * 0.5 * rc;
+  float half_ = sweep * 0.5 * rc;
   float dT = sdRound(vec2(phiL * rc - half_, dr), vec2(half_, hw), 1.05);
   float inT = 1.0 - smoothstep(-eps, eps, dT);
   float hi = uTrackHi[track];
@@ -213,7 +213,7 @@ vec3 dial(vec2 p, float r) {
       c += vec3(0.9, 0.92, 1.0) * (1.0 - smoothstep(0.21 - uPx, 0.21 + uPx, md)) * 0.15 * gain * inT;
     }
   }
-  return c * smoothstep(-2.6, -0.2, p.y);
+  return c;
 }
 
 /** One generation of dies across the wafer. Only dies that fit whole are lit properly, as on a real wafer. */

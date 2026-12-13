@@ -2,7 +2,7 @@ import { eyebrowNote } from '@/ui/note';
 import { Swap } from '@/ui/Swap';
 import { ERA } from '@/ui/tokens';
 import { make } from '@/utils/dom';
-import { fmtNode, fmtTransistors } from '@/utils/metrics';
+import { fmtNode, fmtTransistors, hasYearRow } from '@/utils/metrics';
 /** One docked chip: a note to tap through (name, story, facts) under the dial. */
 export class SingleReadout {
     el = make('div');
@@ -32,7 +32,7 @@ export class SingleReadout {
             if (noteIdx > 1)
                 return eyebrowNote(`Fact ${noteIdx - 1} of ${chip.facts.length}`, chip.facts[noteIdx - 2]);
             const el = make('span', 'note-in');
-            el.append(make('strong', 'name', chip.name), make('span', 'sub', `${fmtNode(chip.nodeNm)} process · ${fmtTransistors(chip.transistors)} transistors`));
+            el.append(make('strong', 'name', chip.name), make('span', 'sub', `${hasYearRow() ? '' : `${chip.year} · `}${fmtNode(chip.nodeNm)} process · ${fmtTransistors(chip.transistors)} transistors`));
             return el;
         });
         if (focusRow)

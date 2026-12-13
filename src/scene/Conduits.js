@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { conduitFragment, conduitVertex } from '@/gl/shaders/film';
 import { conduitPath } from '@/layout/table';
+import { ROWS } from '@/utils/metrics';
 const WIDTH = 0.34;
 /** A flat strip along a polyline, with its running length in `along`. */
 function strip(points) {
@@ -64,7 +65,7 @@ export class Conduits {
         this.reduced = reduced;
         this.sides = [0, 1].map((side) => {
             const color = new THREE.Color('#ffffff');
-            const items = [0, 1, 2, 3].map((track) => {
+            const items = ROWS.map((_, i) => ROWS.length - 1 - i).map((track) => {
                 // Stage y runs down and world y up; the path is reversed so that "along" starts at the dock.
                 const world = rounded(conduitPath(app, side, track)).reverse().map(([x, y]) => [x - 50, 50 - y]);
                 const { geometry, total } = strip(world);

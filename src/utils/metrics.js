@@ -22,7 +22,7 @@ export function ratio(b, a, key) {
  * The four bands of the dial, outermost first, as the brief lists them. `norm` is the band's reach from 0 to 1 and `floor` the value a count starts from;
  * everything but the year is on a log scale, or the early chips would not show at all.
  */
-export const ROWS = [
+const ALL_ROWS = [
     {
         key: 'year', label: 'Year', floor: 1976, get: (c) => c.year, fmt: (v) => String(Math.round(v)),
         norm: (c) => clamp((c.year - 1976) / 50),
@@ -48,5 +48,14 @@ export const ROWS = [
         why: 'Electricity needed to run the chip. Doing more work for less power is the real sign of progress.',
     },
 ];
+/** The rows on show. Shared and mutated in place so every module sees the variant: with `showYear` off the year leaves the dial. */
+export const ROWS = [...ALL_ROWS];
+export const setShowYear = (on) => ROWS.splice(0, ROWS.length, ...ALL_ROWS.filter((r) => on || r.key !== 'year'));
+export const hasYearRow = () => ROWS.some((r) => r.key === 'year');
+/** Years between two chips, for the pair note when the year is not a band of its own. */
+export const yearGap = (b, a) => `${Math.abs(b.year - a.year)} years apart`;
 /** Band reach for every chip on every row, in track order (innermost first), for the shader's marks. */
-export const rowMarks = (chips) => [...ROWS].reverse().flatMap((row) => chips.map((c) => row.norm(c)));
+export const rowMarks = (chips) => {
+    const marks = [...ROWS].reverse().flatMap((row) => chips.map((c) => row.norm(c)));
+    return [...marks, ...new Array(28 - marks.length).fill(0)]; // the shader array is sized for four bands
+};

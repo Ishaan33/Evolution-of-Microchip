@@ -289,21 +289,7 @@ export async function puckTexture(chip, accent) {
     g.fillText(chip.name.toUpperCase(), cx, 50);
     g.restore();
 
-    // Bottom Year label with vibrant neon glow
-    g.save();
-    g.textAlign = 'center';
-    g.font = `700 62px ${brandFont()}`;
-    g.shadowColor = accent;
-    g.shadowBlur = 18;
-    g.fillStyle = accent;
-    g.fillText(String(chip.year), cx, S * 0.88);
-
-    // Inner bright core for legibility at distance
-    g.shadowBlur = 0;
-    g.fillStyle = '#ffffff';
-    g.globalAlpha = 0.9;
-    g.fillText(String(chip.year), cx, S * 0.88);
-    g.restore();
+    // The year is not printed on the puck: it is shown below the puck's socket, where a real puck cannot cover it.
 
     return canvasTexture(c);
 }

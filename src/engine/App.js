@@ -314,7 +314,7 @@ export class App {
         this.film.setDrag(held, heldColor);
         this.film.setDocks(slots, held, near, heldColor);
         this.film.setSeats(slots.map((s) => (s ? [where[s.chip.id].x, where[s.chip.id].y] : null)));
-        this.film.setLanes(slots.map(toLane), { paired: count === 2, norms: (r, c) => ROWS[r].norm(c) });
+        this.film.setLanes(slots.map(toLane), { norms: (r, c) => ROWS[r].norm(c) });
         this.film.setFocus(focus ? ROWS.findIndex((r) => r.key === focus) : null);
         this.conduits.setActive(slots);
         this.dial.update({ sides: slots });

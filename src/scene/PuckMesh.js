@@ -39,7 +39,7 @@ export class PuckMesh {
         
         this.glow = damp(this.glow, this.glowTarget, 6, dt);
         const breathe = 0.5 + 0.5 * Math.sin(this.time * 5.5);
-        this.ring.material.emissiveIntensity = 0.48 + this.glow * 2.8 + (isCarried ? 0.85 * breathe : 0.0);
+        this.ring.material.emissiveIntensity = 0.48; // a fixed, quiet rim: no glow when lifted, placed or spotlit
     }
     destroy() {
         this.view.removeFromParent();

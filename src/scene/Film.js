@@ -21,7 +21,7 @@ export class Film {
     nearTarget = [0, 0];
     takenTarget = [0, 0];
     gainTarget = [0, 0];
-    spanTarget = [Math.PI, Math.PI];
+    spanTarget = [0, 0];
     hiTarget = [0, 0, 0, 0];
     accentTarget = new THREE.Color(COLORS.gold);
     lanes = [0, 1].map(() => ({
@@ -40,6 +40,9 @@ export class Film {
         this.app = app;
         this.reduced = reduced;
         const { dial, dock } = app;
+        // One reach for every lane, single or paired: a chip's bar must not change length when a second chip arrives.
+        this.span = (dial.pairSpanDeg * Math.PI) / 180;
+        this.spanTarget = [this.span, this.span];
         const world = dock.positions.map(([x, y]) => new THREE.Vector2(x - 50, 50 - y));
         this.u = {
             uTime: { value: 0 }, uPx: { value: 0.12 },
@@ -57,7 +60,7 @@ export class Film {
             uR0: { value: dial.inner }, uW: { value: dial.width }, uG: { value: dial.gap },
             uFrac: { value: new Float32Array(8) },
             uMarks: { value: new Float32Array(rowMarks(chips)) },
-            uSpan: { value: new THREE.Vector2(Math.PI, Math.PI) }, uGain: { value: new THREE.Vector2() }, uStreams: { value: new THREE.Vector2(1, 1) },
+            uSpan: { value: new THREE.Vector2(this.span, this.span) }, uTracks: { value: ROWS.length }, uStart: { value: (dial.startDeg * Math.PI) / 180 }, uGain: { value: new THREE.Vector2() }, uStreams: { value: new THREE.Vector2(1, 1) },
             uCol: { value: [new THREE.Color('#ffffff'), new THREE.Color('#ffffff')] },
             uTrackHi: { value: new THREE.Vector4() },
             uDialOn: { value: 0 }, uWafer: { value: 1 }, uEra: { value: 0 }, uEraCol: { value: new THREE.Color(ERA[0]) },
@@ -83,7 +86,7 @@ export class Film {
             const taken = !!slots[i] && slots[i].chip.id !== drag?.id;
             this.takenTarget[i] = taken ? 1 : 0;
             // Free docks always glow a little: a puck coming off the rack may not be sensed until it lands, so they must be findable.
-            this.glowTarget[i] = taken ? 0 : drag ? 1 : 0.3;
+            this.glowTarget[i] = 0; // docks stay plain engraved outlines: no glow before, during or after a puck is placed
             this.nearTarget[i] = near === i ? 1 : 0;
             // An empty dock keeps its last colour while its glow fades out.
             if (taken)
@@ -102,17 +105,16 @@ export class Film {
         this.eraTarget = era;
         this.eraColTarget.set(ERA[era]);
     }
-    /** What each lane shows: `{chip, color}` or null. `paired` halves the reach. */
-    setLanes(lanes, { paired, norms }) {
+    /** What each lane shows: `{chip, color}` or null. */
+    setLanes(lanes, { norms }) {
         this.dialTarget = lanes.some(Boolean) ? 1 : 0;
         const now = this.time;
-        const { stagger, conduitDelay, pairSpanDeg } = this.app.dial;
+        const { stagger, conduitDelay } = this.app.dial;
         lanes.forEach((next, i) => {
             const lane = this.lanes[i];
             const arriving = next && !lane.chip;
             const changed = next?.chip.id !== lane.chip?.id;
             this.gainTarget[i] = next ? 1 : 0;
-            this.spanTarget[i] = paired ? (pairSpanDeg * Math.PI) / 180 : Math.PI;
             if (next)
                 lane.color.set(next.color);
             if (changed) {
@@ -131,10 +133,7 @@ export class Film {
         this.hiTarget = [0, 1, 2, 3].map((t) => (rowIndex !== null && t === trackOf(rowIndex) ? 1 : 0));
     }
     shock(slot, color) {
-        this.shockAge[slot] = 0;
-        const s = this.u.uShock.value[slot];
-        const c = new THREE.Color(color);
-        s.set(0, c.r, c.g, c.b);
+        // No burst when a puck lands: it would not happen on the real table.
     }
     update(dt, pucks, px) {
         const { u } = this;

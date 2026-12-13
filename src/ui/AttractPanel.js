@@ -1,37 +1,26 @@
 import { gsap } from 'gsap';
-import { Swap } from '@/ui/Swap';
 import { ERA } from '@/ui/tokens';
 import { make, prefersReduced } from '@/utils/dom';
-import { fmtSpeed, fmtTransistors } from '@/utils/metrics';
-const LINE_EVERY = 3; // years shown per line
-/** The journey in a sentence or two, worked out from the first and last chips so the words cannot disagree with the data. */
-function journey(chips) {
-    const a = chips[0];
-    const z = chips[chips.length - 1];
-    return [
-        `${z.year - a.year} years, from ${fmtTransistors(a.transistors)} switches to ${fmtTransistors(z.transistors)}.`,
-        `A clock that went from ${fmtSpeed(a.speedGHz)} to ${fmtSpeed(z.speedGHz)}.`,
-        `From ${a.cores === 1 ? 'one processor' : `${a.cores} processors`} to ${z.cores}, working side by side.`,
-    ];
-}
-/** The empty table, with no chip on show: the years turning over the wafer, the title and the invitation to lift a puck. */
+/** The empty table, with no chip on show: the years turning over the wafer, the invitation, and a prompt in each dock. */
 export class AttractPanel {
     el = make('div', 'attract');
     chips;
-    lines;
     year = make('div', 'big-year');
-    swap;
     shown = null;
     tween = null;
-    constructor(chips) {
+    constructor(chips, docks) {
         this.chips = chips;
-        this.lines = journey(chips);
-        const slot = make('div', 'attract-slot');
-        const hint = make('p', 'hint', 'Lift a puck ');
-        hint.append(make('b', '', 'and place it on a ring'));
+        const body = make('div', 'attract-body');
         this.year.ariaHidden = 'true';
-        this.el.append(this.year, make('h1', 'title', 'Evolution of the Microchip'), slot, hint);
-        this.swap = new Swap(slot, { duration: 0.6, enterY: 6, exitY: -4 });
+        body.append(this.year, make('h1', 'title', 'Unlock the power.'), make('p', 'line', 'Two chips. Two eras. Can you spot the difference?'));
+        this.el.append(body);
+        // Inside each of the black circles.
+        for (const [x, y] of docks) {
+            const place = make('p', 'hint low', 'Place chip here.');
+            place.style.left = `${x}%`;
+            place.style.top = `${y}%`;
+            this.el.append(place);
+        }
     }
     show(cycle) {
         if (cycle === this.shown)
@@ -48,12 +37,9 @@ export class AttractPanel {
         this.tween = prefersReduced() || to < from
             ? gsap.set(state, { v: to, onComplete: draw })
             : gsap.to(state, { v: to, duration: 2.4, ease: 'power2.inOut', onUpdate: draw });
-        const line = Math.floor(cycle / LINE_EVERY) % this.lines.length;
-        this.swap.show(line, () => make('span', 'line', this.lines[line]));
     }
     destroy() {
         this.tween?.kill();
-        this.swap.destroy();
         this.el.remove();
     }
 }

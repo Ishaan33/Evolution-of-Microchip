@@ -9,6 +9,12 @@ const svg = (tag, attrs = {}) => {
         el.setAttribute(k, v);
     return el;
 };
+/** A track's centre line, from the left foot over the top to the right foot. The feet sit `startDeg` below the horizontal (0 is 9 and 3 o'clock). */
+const arc = (r, startDeg) => {
+    const a = (startDeg * Math.PI) / 180;
+    const [dx, dy] = [r * Math.cos(a), r * Math.sin(a)];
+    return `M ${50 - dx} ${50 + dy} A ${r} ${r} 0 ${startDeg > 0 ? 1 : 0} 1 ${50 + dx} ${50 + dy}`;
+};
 /** Counts along the row's own scale: multiplicatively for measurements, so the early digits do not fly past. */
 const between = (row, from, to, t) => (row.key === 'year' ? from + (to - from) * t : from * Math.pow(to / from, t));
 /** One run of curved text in a track: optional small label, then a value that counts when it changes. */
@@ -97,9 +103,9 @@ export class Dial {
             const id = `dial-${row.key}`;
             // The baseline sits below the track's centre line so the type looks centred inside the band.
             const b = r - 0.88;
-            defs.append(svg('path', { id, d: `M ${50 - b} 50 A ${b} ${b} 0 0 1 ${50 + b} 50` }));
+            defs.append(svg('path', { id, d: arc(b, app.dial.startDeg) }));
             const hit = svg('path', {
-                class: 'dial-hit', d: `M ${50 - r} 50 A ${r} ${r} 0 0 1 ${50 + r} 50`, 'stroke-width': app.dial.width,
+                class: 'dial-hit', d: arc(r, app.dial.startDeg), 'stroke-width': app.dial.width,
                 role: 'button', tabindex: 0, 'aria-label': `${row.label}: what does this measure?`,
             });
             const press = () => onRow(row.key);
@@ -113,6 +119,7 @@ export class Dial {
             const left = new Readout(row, id, 'start', '3.5%');
             const right = new Readout(row, id, 'end', '96.5%');
             const crown = new Readout(row, id, 'middle', '50%');
+            crown.el.classList.add('dial-crown');
             this.el.append(hit, left.el, right.el, crown.el);
             return { row, left, right, crown, hit };
         });

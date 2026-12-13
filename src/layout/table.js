@@ -13,19 +13,20 @@ export function homePositions(app, count) {
 export const puckSize = ({ pucks, display }) => (pucks.diameterMm / display.diameterMm) * 100;
 /** Centre radius of a dial track; track 0 is the innermost. */
 export const trackRadius = ({ dial }, track) => dial.inner + dial.width / 2 + track * (dial.width + dial.gap);
-/** The trace from a dock's rim up to the foot of a track, in stage percent. Right-hand docks mirror the left. */
+/** The trace from the foot of a track down to a dock's rim, in stage percent. Right-hand docks mirror the left. */
 export function conduitPath(app, side, track) {
     const [dx, dy] = app.dock.positions[side];
     const flip = (x) => (side === 0 ? x : 100 - x);
     const r = app.dock.radius;
-    const footX = 50 - trackRadius(app, track);
-    const runY = 52.7 + track * 1.5;
-    const a = rad(115 + track * 21);
+    const a = rad(app.dial.startDeg);
+    const tr = trackRadius(app, track);
+    const footX = 50 - tr * Math.cos(a);
+    const footY = 50 + tr * Math.sin(a);
+    // Each trace drops from its foot to its own level, then runs into the dock's left side; outer bands run lowest, so none cross.
+    const runY = Math.max(dy + 1.5 + track * 1.7, footY + 1.1);
     const cx = side === 0 ? dx : 100 - dx;
-    const ex = cx + r * Math.cos(a);
-    const ey = dy - r * Math.sin(a);
-    const bendX = Math.max(footX, ex - (ey - runY));
-    return [[footX, 50], [footX, runY], [bendX, runY], [ex, ey]].map(([x, y]) => [flip(x), y]);
+    const ex = cx - Math.sqrt(Math.max(r * r - (runY - dy) ** 2, 0));
+    return [[footX, footY], [footX, runY], [ex, runY]].map(([x, y]) => [flip(x), y]);
 }
 /** 3D heroes: one big chip or two side by side. An empty table shows none. */
 export function layoutHeroes(app, chips, slots, count, accents) {

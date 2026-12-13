@@ -15,7 +15,7 @@ export const appSchema = z.object({
     dock: z.object({ positions: z.tuple([point, point]), radius: z.number().positive(), snap: z.number() }),
     dial: z.object({
         inner: z.number().positive(), width: z.number().positive(), gap: z.number().min(0),
-        pairSpanDeg: z.number().positive(), stagger: z.number().min(0), conduitDelay: z.number().min(0),
+        pairSpanDeg: z.number().positive(), showYear: z.boolean().optional(), startDeg: z.number().min(0).max(60), stagger: z.number().min(0), conduitDelay: z.number().min(0),
     }),
     hero: z.object({
         single: hero,
