@@ -162,16 +162,16 @@ vec3 band(float phi, float dr, float rc, float hw, int lane, int track, float ep
     float h1 = noise(vec2(s * 0.35 - uTime * 1.4, dr * 0.85 + uTime * 0.8));
     float h2 = noise(vec2(s * 0.18 + uTime * 0.6, dr * 0.45 - uTime * 0.4));
     float h = h1 * h2;
-    fill += mix(col, vec3(1.0, 0.88, 0.75), 0.45) * pow(h * 2.0, 2.2) * f * 2.4 * t;
+    fill += mix(col, vec3(1.0, 0.88, 0.75), 0.45) * pow(h * 2.0, 2.2) * f * 1.2 * t;
   } else {                                // Year: elegant chronological light surge
     float wave = pow(0.5 + 0.5 * sin(s * 0.35 - uTime * 1.2), 3.5);
     fill += col * (0.35 + wave * 0.85) * t;
   }
 
-  // Searing plasma leading edge with intense bloom and trailing photon wake
+  // A soft bright tip, kept below the bloom threshold so it does not flare
   float head = exp(-pow(max(L - s, 0.0) / 1.35, 2.0)) * smoothstep(1.6, 14.0, L);
   float hotPlasma = pow(head, 2.0);
-  fill += col * head * 1.0 + vec3(1.0) * hotPlasma * 0.5;
+  fill += col * head * 0.35 + vec3(1.0) * hotPlasma * 0.08;
   return mix(c, fill * gain, inside);
 }
 

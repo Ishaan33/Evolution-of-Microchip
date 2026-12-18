@@ -27,7 +27,8 @@ export class PairReadout {
             const side = ({ chip, index }) => {
                 const el = make('span', 'side');
                 el.style.setProperty('--a', ERA[index]);
-                el.append(make('strong', 'name', chip.name), make('span', 'sub', String(chip.year)));
+                // Always two lines, broken before the last word, so both sides stand the same height.
+                el.append(make('strong', 'name', chip.name.replace(/ (?=[^ ]+$)/, '\n')), make('span', 'sub', String(chip.year)));
                 return el;
             };
             const duo = make('span', 'duo');

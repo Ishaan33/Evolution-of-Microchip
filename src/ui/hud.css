@@ -9,7 +9,11 @@
   display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: calc(var(--u) * 0.6); text-align: center;
   color: var(--ink, #ffffff); background: none; border: none; outline: none; cursor: pointer;
 }
-.note.wide { width: 50%; }
+/* Two chips: 64% wide, so the middle of each column (34% and 66%) is over its dock. Only the words take taps, leaving the bands free. */
+.hud .note.wide { width: 64%; pointer-events: none; }
+.note.wide .side, .note.wide .eyebrow, .note.wide .body { pointer-events: auto; }
+.note.wide .note-in { width: 100%; }
+.note.wide .body { max-width: 72%; }
 .note-in { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 0.4); }
 .name { font: 600 calc(var(--u) * 3.2)/1.1 var(--sans); letter-spacing: 0.01em; color: #ffffff; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.95), 0 0 24px rgba(0, 0, 0, 0.9); }
 .sub { font: 500 calc(var(--u) * 1.75) var(--sans); color: var(--a, var(--gold)); letter-spacing: 0.06em; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95); }
@@ -20,11 +24,12 @@
 .pager { display: flex; gap: calc(var(--u) * 0.7); margin-top: calc(var(--u) * 0.3); }
 .pager i { width: calc(var(--u) * 0.65); height: calc(var(--u) * 0.65); border-radius: 50%; background: rgba(255, 255, 255, 0.35); box-shadow: 0 0 6px rgba(0, 0, 0, 0.8); transition: background 0.3s, transform 0.3s, box-shadow 0.3s; }
 .pager i.on { background: var(--a, var(--gold)); transform: scale(1.45); box-shadow: 0 0 10px var(--a, var(--gold)); }
-.duo { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: calc(var(--u) * 2.2); width: 100%; }
-.duo .side { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 0.35); }
-.duo .name { font-size: calc(var(--u) * 2.35); font-weight: 600; color: #ffffff; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95); }
-.gap { position: absolute; left: 50%; top: calc(var(--u) * -10.5); transform: translateX(-50%); white-space: nowrap; font: 700 calc(var(--u) * 2.5) var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95); }
-.duo .sub { font-size: calc(var(--u) * 1.95); font-weight: 600; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95); }
+.duo { display: grid; grid-template-columns: 1fr 1fr; align-items: stretch; width: 100%; }
+.duo .side { justify-self: center; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 0.35); }
+.duo .name { white-space: pre; font-size: calc(var(--u) * 2.35); font-weight: 600; color: #ffffff; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95); }
+.gap { position: absolute; left: 50%; top: calc(var(--u) * -10.5); transform: translateX(-50%); white-space: nowrap; font: 700 calc(var(--u) * 3.6) var(--sans); letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95); }
+/* Both years sit on one line, however many lines each name takes. */
+.duo .sub { margin-top: auto; font-size: calc(var(--u) * 2.9); font-weight: 700; line-height: 1.1; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95); }
 
 /* Curved words on the dial */
 .dial-text { fill: #ffffff; paint-order: stroke; stroke: rgba(0, 0, 0, 0.9); stroke-width: 0.45px; pointer-events: none; }
