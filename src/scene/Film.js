@@ -7,7 +7,7 @@ const { damp } = THREE.MathUtils;
 const SPRING = { k: 62, c: 11.5 }; // a touch under critical, so a band overshoots slightly and settles
 const trackOf = (rowIndex) => ROWS.length - 1 - rowIndex;
 /**
- * The film and the dial on it. App says what should be true (setDrag, setLanes...); update() eases the uniforms there.
+ * The film and the dial on it. App says what should be true (setDocks, setLanes...); update() eases the uniforms there.
  * Lane 0 grows from the left foot of the dial, lane 1 from the right, each from the side of its dock.
  */
 export class Film {
@@ -15,15 +15,14 @@ export class Film {
     u;
     reduced;
     time = 0;
-    wakeTarget = 0;
-    wakeOn = false;
+    /** Seconds the landing ripple has left before it starts to fade. */
+    wakeLeft = 0;
     glowTarget = [0, 0];
     nearTarget = [0, 0];
     takenTarget = [0, 0];
     gainTarget = [0, 0];
     spanTarget = [0, 0];
     hiTarget = [0, 0, 0, 0];
-    accentTarget = new THREE.Color(COLORS.gold);
     lanes = [0, 1].map(() => ({
         chip: null,
         color: new THREE.Color('#ffffff'),
@@ -67,19 +66,6 @@ export class Film {
         };
         this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), new THREE.ShaderMaterial({ vertexShader: filmVertex, fragmentShader: filmFragment, uniforms: this.u }));
         this.mesh.renderOrder = -1;
-    }
-    /** A puck has come off the table (or gone back): the ripple starts under the puck. */
-    setDrag(drag, color) {
-        const on = !!drag;
-        if (on && !this.wakeOn) {
-            this.u.uWakeO.value.set(drag.x - 50, 50 - drag.y);
-            this.u.uWakeR.value = this.reduced ? 200 : 0;
-            this.u.uAccent.value.set(color);
-        }
-        this.wakeOn = on;
-        this.wakeTarget = on ? 1 : 0;
-        if (color)
-            this.accentTarget.set(color);
     }
     setDocks(slots, drag, near, color) {
         [0, 1].forEach((i) => {
@@ -132,8 +118,16 @@ export class Film {
     setFocus(rowIndex) {
         this.hiTarget = [0, 1, 2, 3].map((t) => (rowIndex !== null && t === trackOf(rowIndex) ? 1 : 0));
     }
-    shock(slot, color) {
-        // No burst when a puck lands: it would not happen on the real table.
+    /** A puck has landed in a circle: one ripple spreads out from it. */
+    ripple(slot, color) {
+        if (this.reduced)
+            return;
+        const { u } = this;
+        u.uWakeO.value.copy(u.uDock.value[slot]);
+        u.uWake.value = 0;
+        u.uWakeR.value = 0;
+        u.uAccent.value.set(color);
+        this.wakeLeft = 1.4;
     }
     update(dt, pucks, px) {
         const { u } = this;
@@ -141,10 +135,9 @@ export class Film {
         u.uTime.value = this.reduced ? 0 : this.time;
         u.uPx.value = px;
 
-        u.uWake.value = damp(u.uWake.value, this.wakeTarget, this.wakeOn ? 7 : 3.2, dt);
-        if (this.wakeOn)
-            u.uWakeR.value = Math.min(190, u.uWakeR.value + dt * (58 + u.uWakeR.value * 0.9));
-        u.uAccent.value.lerp(this.accentTarget, 1 - Math.exp(-6 * dt));
+        this.wakeLeft = Math.max(0, this.wakeLeft - dt);
+        u.uWake.value = damp(u.uWake.value, this.wakeLeft ? 1 : 0, this.wakeLeft ? 7 : 3.2, dt);
+        u.uWakeR.value = Math.min(190, u.uWakeR.value + dt * (58 + u.uWakeR.value * 0.9));
         for (const [uni, target, rate] of [[u.uDockGlow, this.glowTarget, 6], [u.uDockNear, this.nearTarget, 11], [u.uDockTaken, this.takenTarget, 4]]) {
             uni.value.x = damp(uni.value.x, target[0], rate, dt);
             uni.value.y = damp(uni.value.y, target[1], rate, dt);

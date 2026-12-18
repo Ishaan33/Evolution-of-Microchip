@@ -1,5 +1,5 @@
 /**
- * The whole disc in one fragment shader: the passive film, the traces that wake under a lifted puck, the glowing dock
+ * The whole disc in one fragment shader: the passive film, the traces that wake when a puck lands, the glowing dock
  * pads and the concentric bands. Working in stage units (centre 0,0, y up, rim at 50) keeps every shape resolution-free.
  * Colours are linear; anything above 1 is picked up by the bloom pass.
  */
@@ -67,7 +67,7 @@ vec3 substrate(vec2 p, float r, float a) {
   return c;
 }
 
-/** Traces wake in a ripple spreading from the lifted puck, and light runs along them toward the docks. */
+/** Traces wake in a ripple spreading from the circle a puck has just landed in, and light runs along them toward the docks. */
 vec3 wake(vec2 p) {
   if (uWake < 0.002) return vec3(0.0);
   float dO = distance(p, uWakeO);
@@ -83,7 +83,6 @@ vec3 wake(vec2 p) {
   float outsidePad = smoothstep(uDockR - 0.4, uDockR + 1.6, dockD);
   vec3 c = uAccent * trace * reveal * outsidePad * (0.012 + 0.026 * toward + run * 0.42 * toward);
   c += uAccent * reveal * 0.0028 * (0.4 + toward);
-  c += uAccent * ring(dO - uWakeR + 1.0, 0.3) * uWake * (1.0 - smoothstep(24.0, 100.0, uWakeR)) * 0.55;
   return c;
 }
 

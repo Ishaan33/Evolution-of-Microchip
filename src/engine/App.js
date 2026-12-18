@@ -203,7 +203,7 @@ export class App {
             this.focus = null;
             this.noteIdx = 0;
             this.ctl[to.slot] = newCtl();
-            this.film.shock(to.slot, ERA[this.cfg.chips.findIndex((c) => c.id === id)]);
+            this.film.ripple(to.slot, ERA[this.cfg.chips.findIndex((c) => c.id === id)]);
         }
         this.poke();
         this.sync();
@@ -311,7 +311,6 @@ export class App {
         // Chip readings belong to a seated puck. Until then the table shows its own thing: the wafer.
         const toLane = (s) => s && { chip: s.chip, color: ERA[s.index] };
         this.film.setWafer(count > 0 ? 0 : held ? 0.3 : 1, cycle);
-        this.film.setDrag(held, heldColor);
         this.film.setDocks(slots, held, near, heldColor);
         this.film.setSeats(slots.map((s) => (s ? [where[s.chip.id].x, where[s.chip.id].y] : null)));
         this.film.setLanes(slots.map(toLane), { norms: (r, c) => ROWS[r].norm(c) });
